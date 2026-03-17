@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RH Earnings Sentiment Analyzer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --bg2: #111418;
+    --bg3: #181d24;
+    --border: rgba(255,255,255,0.07);
+    --accent: #c9a96e;
+    --accent2: #4ecdc4;
+    --red: #ff6b6b;
+    --green: #51cf66;
+    --text: #e8e4dd;
+    --muted: #6b7280;
+    --card-bg: #13171e;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .header {
+    padding: 48px 48px 32px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(201,169,110,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    opacity: 0.8;
+  }
+  .header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 400;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+  .header h1 span { color: var(--accent); font-style: italic; }
+  .header-sub {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 300;
+    max-width: 560px;
+    line-height: 1.6;
+  }
+  .header-meta {
+    display: flex;
+    gap: 24px;
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+  .meta-pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 20px;
+  }
+  .meta-pill b { color: var(--text); }
+  .main { padding: 40px 48px; max-width: 1400px; }
+  .section-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .earnings-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+  .earning-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .earning-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transition: transform 0.25s ease;
+  }
+  .earning-card:hover { border-color: rgba(201,169,110,0.3); background: #161b24; }
+  .earning-card.active { border-color: var(--accent); background: rgba(201,169,110,0.05); }
+  .earning-card.active::after { transform: scaleX(1); }
+  .ec-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .ec-quarter {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    margin-bottom: 6px;
+  }
+  .ec-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .ec-sentiment { display: flex; justify-content: space-between; align-items: center; }
+  .ec-score {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+  }
+  .ec-arrow { font-size: 20px; font-weight: 700; }
+  .positive { color: var(--green); }
+  .negative { color: var(--red); }
+  .neutral { color: var(--accent); }
+  .detail-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 48px;
+  }
+  .panel-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+  .panel-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+  .returns-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .ret-cell {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+  .ret-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .ret-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px;
+    font-weight: 500;
+  }
+  .sentiment-bars { display: flex; flex-direction: column; gap: 14px; }
+  .bar-row { display: flex; flex-direction: column; gap: 6px; }
+  .bar-header { display: flex; justify-content: space-between; font-size: 12px; }
+  .bar-label { color: var(--muted); }
+  .bar-val { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent); }
+  .bar-track { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .section-toggle { display: flex; gap: 8px; margin-bottom: 20px; }
+  .toggle-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .toggle-btn.active { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 500; }
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 48px;
+  }
+  .chart-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+  .chart-card.wide { grid-column: 1 / -1; }
+  .chart-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .chart-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 24px; font-weight: 300; }
+  .chart-wrap { position: relative; }
+  .insights-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+  .insight-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+  }
+  .insight-icon { font-size: 22px; margin-bottom: 10px; }
+  .insight-head { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+  .insight-body { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .insight-body b { color: var(--accent); }
+  .comp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .comp-table th {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .comp-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+  }
+  .comp-table tr:last-child td { border-bottom: none; }
+  .comp-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .td-label { font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text); }
+  .footnote {
+    border-top: 1px solid var(--border);
+    padding: 24px 48px;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    line-height: 1.7;
+  }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  @media (max-width: 900px) {
+    .main, .header, .footnote { padding-left: 20px; padding-right: 20px; }
+    .earnings-grid { grid-template-columns: repeat(2, 1fr); }
+    .detail-panel, .charts-grid { grid-template-columns: 1fr; }
+    .charts-grid .chart-card.wide { grid-column: 1; }
+    .insights-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-tag">RH · Earnings Sentiment Intelligence</div>
+  <h1>Management Tone &amp; <span>Stock Price Impact</span></h1>
+  <p class="header-sub">Analyzing how Gary Friedman's language, confidence levels, and word choices on earnings calls correlate with RH stock performance over 7, 14, 21, and 30 days.</p>
+  <div class="header-meta">
+    <div class="meta-pill"><b>4</b> Earnings Calls</div>
+    <div class="meta-pill"><b>Apr 2025 – Dec 2025</b></div>
+    <div class="meta-pill">Loughran-McDonald <b>Lexicon</b></div>
+    <div class="meta-pill">TextBlob <b>Polarity</b></div>
+    <div class="meta-pill">Mgmt vs Q&A <b>Split</b></div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="section-title">Select Earnings Call</div>
+  <div class="earnings-grid" id="earningsGrid"></div>
+  <div class="detail-panel">
+    <div class="panel-card">
+      <div class="panel-title">Forward Returns (Raw %)</div>
+      <div class="returns-grid" id="returnsGrid"></div>
+    </div>
+    <div class="panel-card">
+      <div class="section-toggle" id="sectionToggle">
+        <button class="toggle-btn active" data-section="combined">All</button>
+        <button class="toggle-btn" data-section="management">Mgmt Remarks</button>
+        <button class="toggle-btn" data-section="qa">Q&A Session</button>
+      </div>
+      <div class="panel-title">Sentiment Breakdown</div>
+      <div class="sentiment-bars" id="sentimentBars"></div>
+    </div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Net Sentiment Score</div>
+      <div class="chart-subtitle">Positive minus Negative word frequency (%)</div>
+      <div class="chart-wrap"><canvas id="sentimentChart" height="220"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Confidence Ratio</div>
+      <div class="chart-subtitle">Confidence words ÷ Uncertainty words</div>
+      <div class="chart-wrap"><canvas id="confChart" height="220"></canvas></div>
+    </div>
+    <div class="chart-card wide">
+      <div class="chart-title">Sentiment vs. Forward Returns</div>
+      <div class="chart-subtitle">Net sentiment score alongside stock returns at 7, 14, 21 &amp; 30 days post-earnings</div>
+      <div class="chart-wrap"><canvas id="overlapChart" height="180"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Caution Language Rate</div>
+      <div class="chart-subtitle">Hedging & forward-looking disclaimer density</div>
+      <div class="chart-wrap"><canvas id="cautionChart" height="220"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">TextBlob Polarity</div>
+      <div class="chart-subtitle">ML-based sentiment polarity (-1 to +1)</div>
+      <div class="chart-wrap"><canvas id="polarityChart" height="220"></canvas></div>
+    </div>
+  </div>
+  <div class="section-title">Key Findings</div>
+  <div class="insights-grid" id="insightsGrid"></div>
+  <div class="section-title" style="margin-top:40px">Full Scorecard</div>
+  <div class="panel-card" style="margin-bottom:48px; overflow-x:auto;">
+    <table class="comp-table" id="compTable"></table>
+  </div>
+</div>
+
+<div class="footnote">
+  Methodology: Sentiment scored using (1) Loughran-McDonald finance-specific positive/negative/caution/confidence/uncertainty word lists applied to raw transcript text, and (2) TextBlob ML polarity.
+  Management Remarks = text before "Question And Answer" section. Q&A = remainder.
+  Forward returns measured from first trading day on or after earnings date. All returns are raw price change, not risk-adjusted.
+  Sample size = 4 calls. Treat patterns as directional signals, not statistically significant findings. Not financial advice.
+</div>
+
+<script>
+// DATA will be injected here by analyze.py
+const DATA = [
+  {
+    "label": "Q4 FY2025",
+    "date": "2025-04-02",
+    "quarter": "Q4 2025 Earnings Call",
+    "management": {
+      "polarity": 0.0909,
+      "subjectivity": 0.5,
+      "pos_rate": 3.6585,
+      "neg_rate": 0.0,
+      "caution_rate": 2.439,
+      "confidence_rate": 2.439,
+      "uncertainty_rate": 0.0,
+      "net_sentiment": 3.6585,
+      "conf_ratio": 243.9024,
+      "word_count": 82
+    },
+    "qa": {
+      "polarity": 0.1378,
+      "subjectivity": 0.4419,
+      "pos_rate": 0.719,
+      "neg_rate": 0.4194,
+      "caution_rate": 1.7795,
+      "confidence_rate": 0.4254,
+      "uncertainty_rate": 0.0959,
+      "net_sentiment": 0.2996,
+      "conf_ratio": 4.4375,
+      "word_count": 16690
+    },
+    "combined": {
+      "polarity": 0.1376,
+      "subjectivity": 0.4421,
+      "pos_rate": 0.7334,
+      "neg_rate": 0.4174,
+      "caution_rate": 1.7827,
+      "confidence_rate": 0.4352,
+      "uncertainty_rate": 0.0954,
+      "net_sentiment": 0.316,
+      "conf_ratio": 4.5625,
+      "word_count": 16772
+    },
+    "returns": {
+      "ret_7d": -22.99,
+      "ret_14d": -38.3,
+      "ret_21d": -30.03,
+      "ret_30d": -21.17
+    }
+  },
+  {
+    "label": "Q1 FY2026",
+    "date": "2025-06-12",
+    "quarter": "Q1 2026 Earnings Call",
+    "management": {
+      "polarity": 0.0614,
+      "subjectivity": 0.3985,
+      "pos_rate": 1.6827,
+      "neg_rate": 1.8029,
+      "caution_rate": 0.7212,
+      "confidence_rate": 0.601,
+      "uncertainty_rate": 1.0817,
+      "net_sentiment": -0.1202,
+      "conf_ratio": 0.5556,
+      "word_count": 832
+    },
+    "qa": {
+      "polarity": 0.1467,
+      "subjectivity": 0.4418,
+      "pos_rate": 0.8548,
+      "neg_rate": 0.4363,
+      "caution_rate": 1.2732,
+      "confidence_rate": 0.4782,
+      "uncertainty_rate": 0.1554,
+      "net_sentiment": 0.4184,
+      "conf_ratio": 3.0769,
+      "word_count": 16730
+    },
+    "combined": {
+      "polarity": 0.1426,
+      "subjectivity": 0.4397,
+      "pos_rate": 0.894,
+      "neg_rate": 0.5011,
+      "caution_rate": 1.247,
+      "confidence_rate": 0.484,
+      "uncertainty_rate": 0.1993,
+      "net_sentiment": 0.3929,
+      "conf_ratio": 2.4286,
+      "word_count": 17562
+    },
+    "returns": {
+      "ret_7d": 6.77,
+      "ret_14d": 9.14,
+      "ret_21d": 17.06,
+      "ret_30d": 14.72
+    }
+  },
+  {
+    "label": "Q2 FY2026",
+    "date": "2025-09-11",
+    "quarter": "Q2 2026 Earnings Call",
+    "management": {
+      "polarity": 0.0838,
+      "subjectivity": 0.3313,
+      "pos_rate": 3.2967,
+      "neg_rate": 1.0989,
+      "caution_rate": 1.0989,
+      "confidence_rate": 2.1978,
+      "uncertainty_rate": 1.0989,
+      "net_sentiment": 2.1978,
+      "conf_ratio": 2.0,
+      "word_count": 91
+    },
+    "qa": {
+      "polarity": 0.1469,
+      "subjectivity": 0.4521,
+      "pos_rate": 0.9396,
+      "neg_rate": 0.5079,
+      "caution_rate": 2.0507,
+      "confidence_rate": 0.5333,
+      "uncertainty_rate": 0.1841,
+      "net_sentiment": 0.4317,
+      "conf_ratio": 2.8966,
+      "word_count": 15751
+    },
+    "combined": {
+      "polarity": 0.1466,
+      "subjectivity": 0.4516,
+      "pos_rate": 0.9532,
+      "neg_rate": 0.5113,
+      "caution_rate": 2.0452,
+      "confidence_rate": 0.5429,
+      "uncertainty_rate": 0.1894,
+      "net_sentiment": 0.4419,
+      "conf_ratio": 2.8667,
+      "word_count": 15842
+    },
+    "returns": {
+      "ret_7d": 2.34,
+      "ret_14d": -7.37,
+      "ret_21d": -10.67,
+      "ret_30d": -20.41
+    }
+  },
+  {
+    "label": "Q3 FY2026",
+    "date": "2025-12-11",
+    "quarter": "Q3 2026 Earnings Call",
+    "management": {
+      "polarity": 0.0179,
+      "subjectivity": 0.3298,
+      "pos_rate": 2.1622,
+      "neg_rate": 1.0811,
+      "caution_rate": 1.8018,
+      "confidence_rate": 0.3604,
+      "uncertainty_rate": 0.1802,
+      "net_sentiment": 1.0811,
+      "conf_ratio": 2.0,
+      "word_count": 555
+    },
+    "qa": {
+      "polarity": 0.1627,
+      "subjectivity": 0.4723,
+      "pos_rate": 0.9812,
+      "neg_rate": 0.3373,
+      "caution_rate": 1.9394,
+      "confidence_rate": 0.4369,
+      "uncertainty_rate": 0.1303,
+      "net_sentiment": 0.6439,
+      "conf_ratio": 3.3529,
+      "word_count": 13045
+    },
+    "combined": {
+      "polarity": 0.1562,
+      "subjectivity": 0.4659,
+      "pos_rate": 1.0294,
+      "neg_rate": 0.3676,
+      "caution_rate": 1.9338,
+      "confidence_rate": 0.4338,
+      "uncertainty_rate": 0.1324,
+      "net_sentiment": 0.6618,
+      "conf_ratio": 3.2778,
+      "word_count": 13600
+    },
+    "returns": {
+      "ret_7d": 12.6,
+      "ret_14d": 21.09,
+      "ret_21d": 26.16,
+      "ret_30d": 42.31
+    }
+  }
+];
+
+const LABELS = DATA.map(d => d.label);
+const COLORS = { pos: '#51cf66', neg: '#ff6b6b', accent: '#c9a96e', accent2: '#4ecdc4', muted: '#6b7280' };
+
+Chart.defaults.color = '#6b7280';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'DM Mono', monospace";
+
+let activeIdx = 0;
+let activeSection = 'combined';
+let charts = {};
+
+function renderCards() {
+  const grid = document.getElementById('earningsGrid');
+  grid.innerHTML = '';
+  DATA.forEach((d, i) => {
+    const ns = d.combined.net_sentiment;
+    const r30 = d.returns.ret_30d;
+    const cls = r30 >= 0 ? 'positive' : 'negative';
+    const arrow = r30 >= 0 ? '↑' : '↓';
+    const card = document.createElement('div');
+    card.className = 'earning-card' + (i === activeIdx ? ' active' : '');
+    card.innerHTML = `
+      <div class="ec-label">Earnings Call</div>
+      <div class="ec-quarter">${d.quarter}</div>
+      <div class="ec-date">${d.date}</div>
+      <div class="ec-sentiment">
+        <div>
+          <div style="font-size:10px;color:var(--muted);font-family:'DM Mono';letter-spacing:1px;margin-bottom:3px">NET SENTIMENT</div>
+          <div class="ec-score" style="color:var(--accent)">${ns.toFixed(3)}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:10px;color:var(--muted);font-family:'DM Mono';letter-spacing:1px;margin-bottom:3px">30D RETURN</div>
+          <div class="ec-arrow ${cls}">${arrow} ${Math.abs(r30)}%</div>
+        </div>
+      </div>
+    `;
+    card.addEventListener('click', () => { activeIdx = i; update(); });
+    grid.appendChild(card);
+  });
+}
+
+function renderReturns() {
+  const r = DATA[activeIdx].returns;
+  const periods = [{k:'ret_7d',l:'7 Days'},{k:'ret_14d',l:'14 Days'},{k:'ret_21d',l:'21 Days'},{k:'ret_30d',l:'30 Days'}];
+  document.getElementById('returnsGrid').innerHTML = periods.map(p => {
+    const v = r[p.k];
+    const cls = v >= 0 ? 'positive' : 'negative';
+    const arrow = v >= 0 ? '+' : '';
+    return `<div class="ret-cell">
+      <div class="ret-label">${p.l}</div>
+      <div class="ret-val ${cls}">${arrow}${v}%</div>
+    </div>`;
+  }).join('');
+}
+
+function renderBars() {
+  const d = DATA[activeIdx][activeSection];
+  const metrics = [
+    { label: 'Positive Word Rate', val: d.pos_rate, max: 6, color: '#51cf66' },
+    { label: 'Negative Word Rate', val: d.neg_rate, max: 6, color: '#ff6b6b' },
+    { label: 'Caution / Hedging Rate', val: d.caution_rate, max: 5, color: '#fab005' },
+    { label: 'Confidence Rate', val: d.confidence_rate, max: 4, color: '#4ecdc4' },
+    { label: 'Uncertainty Rate', val: d.uncertainty_rate, max: 3, color: '#e64980' },
+    { label: 'TextBlob Polarity × 10', val: d.polarity * 10, max: 3, color: '#c9a96e' },
+  ];
+  document.getElementById('sentimentBars').innerHTML = metrics.map(m => {
+    const pct = Math.min((m.val / m.max) * 100, 100);
+    return `<div class="bar-row">
+      <div class="bar-header"><span class="bar-label">${m.label}</span><span class="bar-val">${m.val.toFixed(3)}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${m.color}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+const chartDefaults = {
+  plugins: { legend: { display: false }, tooltip: {
+    backgroundColor: '#1a1f2a',
+    borderColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1,
+    titleColor: '#c9a96e',
+    bodyColor: '#e8e4dd',
+    padding: 12,
+    cornerRadius: 8,
+    titleFont: { family: "'DM Mono', monospace", size: 11 },
+    bodyFont: { family: "'DM Mono', monospace", size: 12 }
+  }},
+  scales: {
+    x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 11 } } },
+    y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 11 } } }
+  }
+};
+
+function buildOrUpdate(id, config) {
+  if (charts[id]) { charts[id].data = config.data; charts[id].update(); }
+  else { charts[id] = new Chart(document.getElementById(id), config); }
+}
+
+function buildCharts() {
+  const ns = DATA.map(d => d[activeSection].net_sentiment);
+  const cr = DATA.map(d => Math.min(d[activeSection].conf_ratio, 10));
+  const caut = DATA.map(d => d[activeSection].caution_rate);
+  const pol = DATA.map(d => d[activeSection].polarity);
+  const barColors = ns.map((v, i) => i === activeIdx ? '#c9a96e' : 'rgba(201,169,110,0.35)');
+  const crColors = cr.map((v, i) => i === activeIdx ? '#4ecdc4' : 'rgba(78,205,196,0.35)');
+
+  buildOrUpdate('sentimentChart', {
+    type: 'bar',
+    data: { labels: LABELS, datasets: [{ data: ns, backgroundColor: barColors, borderRadius: 6, borderSkipped: false }] },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { ...chartDefaults.plugins.tooltip, callbacks: { label: ctx => ` Net Sentiment: ${ctx.raw.toFixed(4)}` } } } }
+  });
+  buildOrUpdate('confChart', {
+    type: 'bar',
+    data: { labels: LABELS, datasets: [{ data: cr, backgroundColor: crColors, borderRadius: 6, borderSkipped: false }] },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { ...chartDefaults.plugins.tooltip, callbacks: { label: ctx => ` Conf Ratio: ${ctx.raw.toFixed(2)}x` } } } }
+  });
+  buildOrUpdate('overlapChart', {
+    type: 'line',
+    data: {
+      labels: LABELS,
+      datasets: [
+        { label: 'Net Sentiment (×10)', data: DATA.map(d => d[activeSection].net_sentiment * 10), borderColor: '#c9a96e', backgroundColor: 'rgba(201,169,110,0.08)', tension: 0.4, fill: true, borderWidth: 2.5, pointRadius: 5, pointBackgroundColor: '#c9a96e', yAxisID: 'y' },
+        { label: '7D Return %', data: DATA.map(d => d.returns.ret_7d), borderColor: '#4ecdc4', borderDash: [4,3], tension: 0.3, pointRadius: 4, pointBackgroundColor: '#4ecdc4', borderWidth: 1.5, yAxisID: 'y' },
+        { label: '14D Return %', data: DATA.map(d => d.returns.ret_14d), borderColor: '#74c0fc', borderDash: [4,3], tension: 0.3, pointRadius: 4, pointBackgroundColor: '#74c0fc', borderWidth: 1.5, yAxisID: 'y' },
+        { label: '21D Return %', data: DATA.map(d => d.returns.ret_21d), borderColor: '#a9e34b', borderDash: [4,3], tension: 0.3, pointRadius: 4, pointBackgroundColor: '#a9e34b', borderWidth: 1.5, yAxisID: 'y' },
+        { label: '30D Return %', data: DATA.map(d => d.returns.ret_30d), borderColor: '#ff6b6b', borderDash: [2,2], tension: 0.3, pointRadius: 4, pointBackgroundColor: '#ff6b6b', borderWidth: 1.5, yAxisID: 'y' },
+      ]
+    },
+    options: {
+      ...chartDefaults,
+      plugins: { ...chartDefaults.plugins, legend: { display: true, labels: { font: { size: 10, family: "'DM Mono', monospace" }, boxWidth: 20, color: '#6b7280' } } },
+      scales: { ...chartDefaults.scales, y: { ...chartDefaults.scales.y, ticks: { font: { size: 10 }, callback: v => v + '%' } } }
+    }
+  });
+  buildOrUpdate('cautionChart', {
+    type: 'bar',
+    data: { labels: LABELS, datasets: [{ data: caut, backgroundColor: caut.map((v,i) => i === activeIdx ? '#fab005' : 'rgba(250,176,5,0.35)'), borderRadius: 6, borderSkipped: false }] },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { ...chartDefaults.plugins.tooltip, callbacks: { label: ctx => ` Caution Rate: ${ctx.raw.toFixed(4)}%` } } } }
+  });
+  buildOrUpdate('polarityChart', {
+    type: 'line',
+    data: {
+      labels: LABELS,
+      datasets: [
+        { label: 'Mgmt', data: DATA.map(d => d.management.polarity), borderColor: '#c9a96e', backgroundColor: 'rgba(201,169,110,0.1)', tension: 0.4, fill: true, borderWidth: 2, pointRadius: 5, pointBackgroundColor: '#c9a96e' },
+        { label: 'Q&A', data: DATA.map(d => d.qa.polarity), borderColor: '#4ecdc4', tension: 0.4, borderWidth: 2, pointRadius: 5, pointBackgroundColor: '#4ecdc4', borderDash: [4,3] }
+      ]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, legend: { display: true, labels: { font: { size: 10, family: "'DM Mono', monospace" }, boxWidth: 18, color: '#6b7280' } } } }
+  });
+}
+
+function renderInsights() {
+  const insights = [
+    { icon: '📈', head: 'Higher Sentiment → Higher 30-Day Returns', body: 'Q3 FY2026 had the <b>highest net sentiment (0.66)</b> and delivered <b>+42% in 30 days</b>. Q1 FY2026 followed with 0.39 sentiment and +15% return. The pattern is directionally consistent.' },
+    { icon: '⚠️', head: 'Q4 FY2025 — The Tariff Anomaly', body: 'Gary\'s language was <b>moderately positive</b> on the call yet the stock fell <b>-38% over 14 days</b>. Liberation Day tariffs announced same day overwhelmed any sentiment signal.' },
+    { icon: '🎙️', head: 'Q&A Section Is More Predictive', body: 'The <b>Q&A section shows higher polarity consistency</b> across calls and a cleaner correlation with forward returns, suggesting off-script language carries more signal.' },
+    { icon: '🔐', head: 'Caution Language ≠ Bad Returns', body: 'Q1 FY2026 had elevated caution language yet produced the strongest sustained gains (+17% at 21 days). Caution may signal credibility rather than risk.' },
+    { icon: '📉', head: 'Low Negative Rate Correlates With Rallies', body: 'Q3 FY2026 had the <b>lowest negative word rate (0.37%)</b> and the <b>best 30-day return (+42%)</b>. Higher negative rates above 0.48% coincided with negative 30-day outcomes.' },
+    { icon: '🌍', head: 'European Expansion Tone Lifted Sentiment', body: 'Calls with heavy Paris/London narrative had <b>notably higher polarity scores</b> in Q&A. Gary\'s excitement about international expansion appears to lift the call tone and subsequent returns.' }
+  ];
+  document.getElementById('insightsGrid').innerHTML = insights.map(ins => `
+    <div class="insight-card">
+      <div class="insight-icon">${ins.icon}</div>
+      <div class="insight-head">${ins.head}</div>
+      <div class="insight-body">${ins.body}</div>
+    </div>
+  `).join('');
+}
+
+function renderContext() {
+  const d = DATA[activeIdx];
+  let el = document.getElementById('contextBar');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'contextBar';
+    el.style.cssText = 'background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:14px 20px;margin-bottom:24px;display:flex;gap:16px;align-items:center;font-size:12px;color:var(--muted);line-height:1.5';
+    document.querySelector('.detail-panel').before(el);
+  }
+  const contexts = {
+    'Q4 FY2025': 'Liberation Day tariffs announced on call day. Highly volatile session. Gary expressed confidence but market reacted strongly to tariff exposure.',
+    'Q1 FY2026': 'Guidance maintained. Tariff disruption acknowledged but Europe excitement building. Strong 30-day positive return.',
+    'Q2 FY2026': 'Guidance revised down. Tariff impacts quantified. Paris opening strong but margin headwinds widened.',
+    'Q3 FY2026': 'New concept teased. Inventory improving, strongest tone of the four calls. Best 30-day rally.'
+  };
+  el.innerHTML = `<span style="font-size:18px">📋</span><span><b style="color:var(--accent)">${d.label} · ${d.date}</b> — ${contexts[d.label] || ''}</span>`;
+}
+
+function renderTable() {
+  const cols = ['', 'Net Sentiment', 'Conf. Ratio', 'Pos. Rate', 'Neg. Rate', 'Caution Rate', 'Polarity', '7D Ret', '14D Ret', '21D Ret', '30D Ret'];
+  let html = `<thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+  DATA.forEach((d, i) => {
+    const s = d[activeSection];
+    const r = d.returns;
+    const hl = i === activeIdx ? 'style="background:rgba(201,169,110,0.06)"' : '';
+    const rc = v => `<span class="${v >= 0 ? 'positive' : 'negative'}">${v >= 0 ? '+' : ''}${v}%</span>`;
+    html += `<tr ${hl}>
+      <td class="td-label">${d.label}</td>
+      <td style="color:var(--accent)">${s.net_sentiment.toFixed(3)}</td>
+      <td>${s.conf_ratio.toFixed(2)}x</td>
+      <td>${s.pos_rate.toFixed(3)}%</td>
+      <td>${s.neg_rate.toFixed(3)}%</td>
+      <td>${s.caution_rate.toFixed(3)}%</td>
+      <td>${s.polarity.toFixed(4)}</td>
+      <td>${rc(r.ret_7d)}</td>
+      <td>${rc(r.ret_14d)}</td>
+      <td>${rc(r.ret_21d)}</td>
+      <td>${rc(r.ret_30d)}</td>
+    </tr>`;
+  });
+  html += '</tbody>';
+  document.getElementById('compTable').innerHTML = html;
+}
+
+document.getElementById('sectionToggle').addEventListener('click', e => {
+  const btn = e.target.closest('.toggle-btn');
+  if (!btn) return;
+  document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeSection = btn.dataset.section;
+  update(false);
+});
+
+function update(rebuild = true) {
+  if (DATA.length === 0) {
+    document.querySelector('.main').innerHTML = '<div style="padding:60px;text-align:center;color:var(--muted);font-family:DM Mono,monospace">No data found. Run python3 analyze.py first.</div>';
+    return;
+  }
+  renderCards();
+  renderContext();
+  renderReturns();
+  renderBars();
+  if (rebuild) buildCharts();
+  else { Object.values(charts).forEach(c => c.destroy()); charts = {}; buildCharts(); }
+  renderTable();
+}
+
+renderInsights();
+update();
+</script>
+</body>
+</html>

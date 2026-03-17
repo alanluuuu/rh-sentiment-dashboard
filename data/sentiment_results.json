@@ -1,0 +1,190 @@
+[
+  {
+    "label": "Q4 FY2025",
+    "date": "2025-04-02",
+    "quarter": "Q4 2025 Earnings Call",
+    "management": {
+      "polarity": 0.0909,
+      "subjectivity": 0.5,
+      "pos_rate": 3.6585,
+      "neg_rate": 0.0,
+      "caution_rate": 2.439,
+      "confidence_rate": 2.439,
+      "uncertainty_rate": 0.0,
+      "net_sentiment": 3.6585,
+      "conf_ratio": 243.9024,
+      "word_count": 82
+    },
+    "qa": {
+      "polarity": 0.1378,
+      "subjectivity": 0.4419,
+      "pos_rate": 0.719,
+      "neg_rate": 0.4194,
+      "caution_rate": 1.7795,
+      "confidence_rate": 0.4254,
+      "uncertainty_rate": 0.0959,
+      "net_sentiment": 0.2996,
+      "conf_ratio": 4.4375,
+      "word_count": 16690
+    },
+    "combined": {
+      "polarity": 0.1376,
+      "subjectivity": 0.4421,
+      "pos_rate": 0.7334,
+      "neg_rate": 0.4174,
+      "caution_rate": 1.7827,
+      "confidence_rate": 0.4352,
+      "uncertainty_rate": 0.0954,
+      "net_sentiment": 0.316,
+      "conf_ratio": 4.5625,
+      "word_count": 16772
+    },
+    "returns": {
+      "ret_7d": -22.99,
+      "ret_14d": -38.3,
+      "ret_21d": -30.03,
+      "ret_30d": -21.17
+    }
+  },
+  {
+    "label": "Q1 FY2026",
+    "date": "2025-06-12",
+    "quarter": "Q1 2026 Earnings Call",
+    "management": {
+      "polarity": 0.0614,
+      "subjectivity": 0.3985,
+      "pos_rate": 1.6827,
+      "neg_rate": 1.8029,
+      "caution_rate": 0.7212,
+      "confidence_rate": 0.601,
+      "uncertainty_rate": 1.0817,
+      "net_sentiment": -0.1202,
+      "conf_ratio": 0.5556,
+      "word_count": 832
+    },
+    "qa": {
+      "polarity": 0.1467,
+      "subjectivity": 0.4418,
+      "pos_rate": 0.8548,
+      "neg_rate": 0.4363,
+      "caution_rate": 1.2732,
+      "confidence_rate": 0.4782,
+      "uncertainty_rate": 0.1554,
+      "net_sentiment": 0.4184,
+      "conf_ratio": 3.0769,
+      "word_count": 16730
+    },
+    "combined": {
+      "polarity": 0.1426,
+      "subjectivity": 0.4397,
+      "pos_rate": 0.894,
+      "neg_rate": 0.5011,
+      "caution_rate": 1.247,
+      "confidence_rate": 0.484,
+      "uncertainty_rate": 0.1993,
+      "net_sentiment": 0.3929,
+      "conf_ratio": 2.4286,
+      "word_count": 17562
+    },
+    "returns": {
+      "ret_7d": 6.77,
+      "ret_14d": 9.14,
+      "ret_21d": 17.06,
+      "ret_30d": 14.72
+    }
+  },
+  {
+    "label": "Q2 FY2026",
+    "date": "2025-09-11",
+    "quarter": "Q2 2026 Earnings Call",
+    "management": {
+      "polarity": 0.0838,
+      "subjectivity": 0.3313,
+      "pos_rate": 3.2967,
+      "neg_rate": 1.0989,
+      "caution_rate": 1.0989,
+      "confidence_rate": 2.1978,
+      "uncertainty_rate": 1.0989,
+      "net_sentiment": 2.1978,
+      "conf_ratio": 2.0,
+      "word_count": 91
+    },
+    "qa": {
+      "polarity": 0.1469,
+      "subjectivity": 0.4521,
+      "pos_rate": 0.9396,
+      "neg_rate": 0.5079,
+      "caution_rate": 2.0507,
+      "confidence_rate": 0.5333,
+      "uncertainty_rate": 0.1841,
+      "net_sentiment": 0.4317,
+      "conf_ratio": 2.8966,
+      "word_count": 15751
+    },
+    "combined": {
+      "polarity": 0.1466,
+      "subjectivity": 0.4516,
+      "pos_rate": 0.9532,
+      "neg_rate": 0.5113,
+      "caution_rate": 2.0452,
+      "confidence_rate": 0.5429,
+      "uncertainty_rate": 0.1894,
+      "net_sentiment": 0.4419,
+      "conf_ratio": 2.8667,
+      "word_count": 15842
+    },
+    "returns": {
+      "ret_7d": 2.34,
+      "ret_14d": -7.37,
+      "ret_21d": -10.67,
+      "ret_30d": -20.41
+    }
+  },
+  {
+    "label": "Q3 FY2026",
+    "date": "2025-12-11",
+    "quarter": "Q3 2026 Earnings Call",
+    "management": {
+      "polarity": 0.0179,
+      "subjectivity": 0.3298,
+      "pos_rate": 2.1622,
+      "neg_rate": 1.0811,
+      "caution_rate": 1.8018,
+      "confidence_rate": 0.3604,
+      "uncertainty_rate": 0.1802,
+      "net_sentiment": 1.0811,
+      "conf_ratio": 2.0,
+      "word_count": 555
+    },
+    "qa": {
+      "polarity": 0.1627,
+      "subjectivity": 0.4723,
+      "pos_rate": 0.9812,
+      "neg_rate": 0.3373,
+      "caution_rate": 1.9394,
+      "confidence_rate": 0.4369,
+      "uncertainty_rate": 0.1303,
+      "net_sentiment": 0.6439,
+      "conf_ratio": 3.3529,
+      "word_count": 13045
+    },
+    "combined": {
+      "polarity": 0.1562,
+      "subjectivity": 0.4659,
+      "pos_rate": 1.0294,
+      "neg_rate": 0.3676,
+      "caution_rate": 1.9338,
+      "confidence_rate": 0.4338,
+      "uncertainty_rate": 0.1324,
+      "net_sentiment": 0.6618,
+      "conf_ratio": 3.2778,
+      "word_count": 13600
+    },
+    "returns": {
+      "ret_7d": 12.6,
+      "ret_14d": 21.09,
+      "ret_21d": 26.16,
+      "ret_30d": 42.31
+    }
+  }
+]
